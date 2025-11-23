@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Explorer</title>
+    
+    <!-- ==================== CSS SECTION START ==================== -->
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+        
+        header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .file-upload {
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px dashed #ccc;
+        }
+        
+        .file-upload label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+        
+        .error-message {
+            color: #d32f2f;
+            margin-top: 10px;
+            font-weight: bold;
+            display: none;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        
+        .filter-group, .sort-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .filter-group label, .sort-group label {
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        
+        select {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: white;
+        }
+        
+        .content {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .course-list {
+            flex: 1;
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        
+        .course-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .course-item:hover {
+            background-color: #f0f0f0;
+        }
+        
+        .course-item.selected {
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .course-id {
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .course-title {
+            color: #555;
+            margin-top: 5px;
+        }
+        
+        .course-details {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        
+        .course-details h2 {
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+        
+        .detail-row {
+            margin-bottom: 10px;
+        }
+        
+        .detail-label {
+            font-weight: bold;
+            display: inline-block;
+            width: 120px;
+        }
+        
+        .no-courses, .no-details {
+            color: #777;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .course-list, .course-details {
+                width: 100%;
+            }
+        }
+    </style>
+    <!-- ==================== CSS SECTION END ==================== -->
+    
+</head>
+<body>
+    <!-- ==================== HTML SECTION START ==================== -->
+    <div class="container">
+        <header>
+            <h1>Course Explorer</h1>
+            <div class="file-upload">
+                <label for="json-file">Load Courses (JSON)</label>
+                <input type="file" id="json-file" accept=".json">
+                <div class="error-message" id="error-message"></div>
+            </div>
+        </header>
+        
+        <div class="controls">
+            <div class="filter-group">
+                <label for="department-filter">Department:</label>
+                <select id="department-filter">
+                    <option value="all">All</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="level-filter">Level:</label>
+                <select id="level-filter">
+                    <option value="all">All</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="credits-filter">Credits:</label>
+                <select id="credits-filter">
+                    <option value="all">All</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="instructor-filter">Instructor:</label>
+                <select id="instructor-filter">
+                    <option value="all">All</option>
+                </select>
+            </div>
+            
+            <div class="sort-group">
+                <label for="sort-options">Sort By:</label>
+                <select id="sort-options">
+                    <option value="none">None</option>
+                    <option value="id-asc">ID (A-Z)</option>
+                    <option value="id-desc">ID (Z-A)</option>
+                    <option value="title-asc">Title (A-Z)</option>
+                    <option value="title-desc">Title (Z-A)</option>
+                    <option value="semester-asc">Semester (Earliest first)</option>
+                    <option value="semester-desc">Semester (Latest first)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="course-list" id="course-list">
+                <div class="no-courses">No courses loaded. Please upload a JSON file.</div>
+            </div>
+            
+            <div class="course-details" id="course-details">
+                <div class="no-details">Select a course to view details</div>
+            </div>
+        </div>
+    </div>
+    <!-- ==================== HTML SECTION END ==================== -->
+
+    <!-- ==================== JAVASCRIPT SECTION START ==================== -->
+    <script>
+        // Course class definition
+        class Course {
+            constructor(data) {
+                this.id = data.id || '';
+                this.title = data.title || '';
+                this.department = data.department || '';
+                this.level = data.level || 0;
+                this.credits = data.credits || 0;
+                this.instructor = data.instructor || '';
+                this.description = data.description || '';
+                this.semester = data.semester || '';
+            }
+            
+            // Method to get semester as a sortable value
+            getSemesterValue() {
+                if (!this.semester) return 0;
+                
+                const [season, year] = this.semester.split(' ');
+                let seasonValue;
+                
+                switch(season) {
+                    case 'Winter': seasonValue = 0; break;
+                    case 'Spring': seasonValue = 1; break;
+                    case 'Summer': seasonValue = 2; break;
+                    case 'Fall': seasonValue = 3; break;
+                    default: seasonValue = 4;
+                }
+                
+                return parseInt(year) * 10 + seasonValue;
+            }
+        }
+
+        // Application state
+        let courses = [];
+        let filteredCourses = [];
+        let selectedCourse = null;
+
+        // DOM elements
+        const fileInput = document.getElementById('json-file');
+        const errorMessage = document.getElementById('error-message');
+        const departmentFilter = document.getElementById('department-filter');
+        const levelFilter = document.getElementById('level-filter');
+        const creditsFilter = document.getElementById('credits-filter');
+        const instructorFilter = document.getElementById('instructor-filter');
+        const sortOptions = document.getElementById('sort-options');
+        const courseList = document.getElementById('course-list');
+        const courseDetails = document.getElementById('course-details');
+
+        // Event listeners
+        fileInput.addEventListener('change', handleFileUpload);
+        departmentFilter.addEventListener('change', applyFiltersAndSort);
+        levelFilter.addEventListener('change', applyFiltersAndSort);
+        creditsFilter.addEventListener('change', applyFiltersAndSort);
+        instructorFilter.addEventListener('change', applyFiltersAndSort);
+        sortOptions.addEventListener('change', applyFiltersAndSort);
+
+        // File upload handler
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (!Array.isArray(data)) {
+                        throw new Error('Invalid JSON format: Expected an array of courses');
+                    }
+                    
+                    // Create Course objects from the data
+                    courses = data.map(item => new Course(item));
+                    
+                    // Initialize filters
+                    initializeFilters();
+                    
+                    // Apply initial filters and render
+                    applyFiltersAndSort();
+                    
+                    // Clear any previous error message
+                    errorMessage.style.display = 'none';
+                } catch (error) {
+                    displayError('Invalid JSON file format.');
+                    console.error('Error parsing JSON:', error);
+                }
+            };
+            
+            reader.onerror = function() {
+                displayError('Error reading file.');
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // Display error message
+        function displayError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+            
+            // Clear course list and details
+            courseList.innerHTML = '<div class="no-courses">No courses loaded. Please upload a valid JSON file.</div>';
+            courseDetails.innerHTML = '<div class="no-details">Select a course to view details</div>';
+            
+            // Reset filters
+            resetFilters();
+        }
+
+        // Initialize filter dropdowns
+        function initializeFilters() {
+            // Get unique values for each filter
+            const departments = [...new Set(courses.map(course => course.department))].sort();
+            const levels = [...new Set(courses.map(course => course.level))].sort((a, b) => a - b);
+            const credits = [...new Set(courses.map(course => course.credits))].sort((a, b) => a - b);
+            const instructors = [...new Set(courses.map(course => course.instructor))].filter(instructor => instructor).sort();
+            
+            // Populate department filter
+            departmentFilter.innerHTML = '<option value="all">All</option>';
+            departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept;
+                option.textContent = dept;
+                departmentFilter.appendChild(option);
+            });
+            
+            // Populate level filter
+            levelFilter.innerHTML = '<option value="all">All</option>';
+            levels.forEach(level => {
+                const option = document.createElement('option');
+                option.value = level;
+                option.textContent = level;
+                levelFilter.appendChild(option);
+            });
+            
+            // Populate credits filter
+            creditsFilter.innerHTML = '<option value="all">All</option>';
+            credits.forEach(credit => {
+                const option = document.createElement('option');
+                option.value = credit;
+                option.textContent = credit;
+                creditsFilter.appendChild(option);
+            });
+            
+            // Populate instructor filter
+            instructorFilter.innerHTML = '<option value="all">All</option>';
+            instructors.forEach(instructor => {
+                const option = document.createElement('option');
+                option.value = instructor;
+                option.textContent = instructor;
+                instructorFilter.appendChild(option);
+            });
+        }
+
+        // Reset filters
+        function resetFilters() {
+            departmentFilter.innerHTML = '<option value="all">All</option>';
+            levelFilter.innerHTML = '<option value="all">All</option>';
+            creditsFilter.innerHTML = '<option value="all">All</option>';
+            instructorFilter.innerHTML = '<option value="all">All</option>';
+            sortOptions.value = 'none';
+        }
+
+        // Apply filters and sorting
+        function applyFiltersAndSort() {
+            // Start with all courses
+            filteredCourses = [...courses];
+            
+            // Apply filters
+            const departmentValue = departmentFilter.value;
+            const levelValue = levelFilter.value;
+            const creditsValue = creditsFilter.value;
+            const instructorValue = instructorFilter.value;
+            
+            if (departmentValue !== 'all') {
+                filteredCourses = filteredCourses.filter(course => course.department === departmentValue);
+            }
+            
+            if (levelValue !== 'all') {
+                filteredCourses = filteredCourses.filter(course => course.level === parseInt(levelValue));
+            }
+            
+            if (creditsValue !== 'all') {
+                filteredCourses = filteredCourses.filter(course => course.credits === parseInt(creditsValue));
+            }
+            
+            if (instructorValue !== 'all') {
+                filteredCourses = filteredCourses.filter(course => course.instructor === instructorValue);
+            }
+            
+            // Apply sorting
+            const sortValue = sortOptions.value;
+            
+            switch(sortValue) {
+                case 'id-asc':
+                    filteredCourses.sort((a, b) => a.id.localeCompare(b.id));
+                    break;
+                case 'id-desc':
+                    filteredCourses.sort((a, b) => b.id.localeCompare(a.id));
+                    break;
+                case 'title-asc':
+                    filteredCourses.sort((a, b) => a.title.localeCompare(b.title));
+                    break;
+                case 'title-desc':
+                    filteredCourses.sort((a, b) => b.title.localeCompare(a.title));
+                    break;
+                case 'semester-asc':
+                    filteredCourses.sort((a, b) => a.getSemesterValue() - b.getSemesterValue());
+                    break;
+                case 'semester-desc':
+                    filteredCourses.sort((a, b) => b.getSemesterValue() - a.getSemesterValue());
+                    break;
+                // 'none' - no sorting applied
+            }
+            
+            // Render courses
+            renderCourses();
+            
+            // If the selected course is no longer in the filtered list, clear selection
+            if (selectedCourse && !filteredCourses.includes(selectedCourse)) {
+                selectedCourse = null;
+                renderCourseDetails();
+            }
+        }
+
+        // Render course list
+        function renderCourses() {
+            if (filteredCourses.length === 0) {
+                courseList.innerHTML = '<div class="no-courses">No courses match the selected filters.</div>';
+                return;
+            }
+            
+            courseList.innerHTML = '';
+            
+            filteredCourses.forEach(course => {
+                const courseItem = document.createElement('div');
+                courseItem.className = 'course-item';
+                if (course === selectedCourse) {
+                    courseItem.classList.add('selected');
+                }
+                
+                courseItem.innerHTML = `
+                    <div class="course-id">${course.id}</div>
+                    <div class="course-title">${course.title}</div>
+                `;
+                
+                courseItem.addEventListener('click', () => {
+                    selectedCourse = course;
+                    renderCourses(); // Re-render to update selection
+                    renderCourseDetails();
+                });
+                
+                courseList.appendChild(courseItem);
+            });
+        }
+
+        // Render course details
+        function renderCourseDetails() {
+            if (!selectedCourse) {
+                courseDetails.innerHTML = '<div class="no-details">Select a course to view details</div>';
+                return;
+            }
+            
+            const course = selectedCourse;
+            
+            courseDetails.innerHTML = `
+                <h2>${course.id}</h2>
+                <div class="detail-row">
+                    <span class="detail-label">Title:</span>
+                    <span>${course.title}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Department:</span>
+                    <span>${course.department}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Level:</span>
+                    <span>${course.level}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Credits:</span>
+                    <span>${course.credits}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Instructor:</span>
+                    <span>${course.instructor || 'Not assigned'}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Semester:</span>
+                    <span>${course.semester}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Description:</span>
+                    <span>${course.description}</span>
+                </div>
+            `;
+        }
+    </script>
+    <!-- ==================== JAVASCRIPT SECTION END ==================== -->
+</body>
+</html>
